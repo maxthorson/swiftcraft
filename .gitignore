@@ -1,0 +1,16 @@
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+third_party/src/
+third_party/mc-cache/
+third_party/build/
+backups/
+
+# Never published: raw test logs/screenshots (device identifiers, game art) and Mojang's version metadata
+notes/device-runs/
+notes/version-*.json
+*.mobileprovision
+*.ipa
+*.jar

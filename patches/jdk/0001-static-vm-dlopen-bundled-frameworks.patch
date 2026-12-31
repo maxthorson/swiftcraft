@@ -1,0 +1,20 @@
+--- a/src/hotspot/os/bsd/os_bsd.cpp
++++ b/src/hotspot/os/bsd/os_bsd.cpp
+@@ -1213,6 +1213,17 @@
+ #ifdef __APPLE__
+ void * os::dll_load(const char *filename, char *ebuf, int ebuflen) {
+   if (is_vm_statically_linked()) {
++    // Swiftcraft: a static VM embedded in an iOS app still needs to load JNI libraries that ship as
++    // signed frameworks inside the app bundle (LWJGL loads its natives by absolute path). Open an
++    // existing file for real; anything else is assumed to be linked into the executable.
++    struct stat st;
++    if (filename != nullptr && filename[0] == '/' && ::stat(filename, &st) == 0 && S_ISREG(st.st_mode)) {
++      log_info(os)("statically linked VM: attempting shared library load of %s", filename);
++      void* result = dlopen_helper(filename, ebuf, ebuflen);
++      if (result != nullptr) {
++        return result;
++      }
++    }
+     return os::get_default_process_handle();
+   }
+ 

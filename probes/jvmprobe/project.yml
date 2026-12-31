@@ -1,0 +1,100 @@
+# xcodegen spec for the Java probe (device and simulator). Regenerate with `xcodegen`, build with tools/probe.sh.
+name: JVMProbe
+options:
+  bundleIdPrefix: dev.swiftcraft
+  deploymentTarget: { iOS: "17.0" }
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""   # your Apple team ID (needed for device builds)
+    CODE_SIGN_STYLE: Automatic
+    TP: $(SRCROOT)/../../third_party
+    # Our JDK 27 Zero builds (tools/build-jdk-ios.sh) and LWJGL static libs (tools/build-lwjgl-ios.sh) per SDK.
+    "JDK_DIR[sdk=iphoneos*]": $(TP)/src/jdk-swiftcraft-27/x
+    "JDK_DIR[sdk=iphonesimulator*]": $(TP)/src/jdk-swiftcraft-27/sim
+    "LWJGL_LIB[sdk=iphoneos*]": $(TP)/build/lwjgl-ios/liblwjgl-ios.a
+    "LWJGL_LIB[sdk=iphonesimulator*]": $(TP)/build/lwjgl-ios-sim/liblwjgl-ios.a
+targets:
+  JVMProbe:
+    type: application
+    platform: iOS
+    sources: [app/main.m, ../../native/jdk-ios/jdk_builtin_shims.c]
+    dependencies:
+      - target: ProbeNative
+        embed: true
+      - target: VkShim
+        embed: true
+        link: false
+      - framework: ../../third_party/src/deps/sdl-3.4.14/SDL3.xcframework
+        embed: true
+      - framework: ../../third_party/src/deps/moltenvk-1.4.2/all/MoltenVK/MoltenVK/dynamic/MoltenVK.xcframework
+        embed: true
+      # Loaded by LWJGL by absolute path at runtime (not linked); embedded and signed with the app.
+      - framework: ../../third_party/build/xcframeworks/shaderc.xcframework
+        embed: true
+        link: false
+      - framework: ../../third_party/build/xcframeworks/spirv_cross.xcframework
+        embed: true
+        link: false
+      - framework: ../../third_party/build/xcframeworks/freetype.xcframework
+        embed: true
+        link: false
+      - framework: ../../third_party/build/xcframeworks/openal.xcframework
+        embed: true
+        link: false
+    info: { path: app/Info.plist }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.swiftcraft.jvmprobe
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: app/Info.plist
+        CLANG_ENABLE_OBJC_ARC: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        ENABLE_BITCODE: NO
+        DEAD_CODE_STRIPPING: NO
+        HEADER_SEARCH_PATHS: $(JDK_DIR)/include
+        OTHER_LDFLAGS: >-
+          -force_load $(JDK_DIR)/static/libjvm.a -force_load $(JDK_DIR)/static/libjava.a
+          -force_load $(JDK_DIR)/static/libnio.a -force_load $(JDK_DIR)/static/libnet.a
+          -force_load $(JDK_DIR)/static/libzip.a -force_load $(JDK_DIR)/static/libjimage.a
+          -force_load $(JDK_DIR)/static/libverify.a -force_load $(JDK_DIR)/static/libextnet.a
+          -force_load $(JDK_DIR)/static/libfallbackLinker.a -force_load $(JDK_DIR)/static/libsyslookup.a
+          -force_load $(JDK_DIR)/static/libmanagement.a -force_load $(JDK_DIR)/static/libprefs.a
+          -force_load $(JDK_DIR)/static/librmi.a
+          -force_load $(LWJGL_LIB)
+          $(JDK_DIR)/static/libffi.a -Wl,-export_dynamic -lz -lc++
+          -Wl,-stack_size,0x800000
+          -framework Foundation -framework Security -framework SystemConfiguration
+    postCompileScripts:
+      - name: Java classes and runtime image
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          APP="$TARGET_BUILD_DIR/$WRAPPER_NAME"
+          rm -rf "$APP/classes" "$APP/lib"; mkdir -p "$APP/classes"
+          # LWJGL 3.4.3 Java jars (from the verified 26.3 library cache; Java only, no macOS natives).
+          L="$SRCROOT/../../third_party/mc-cache/libraries/org/lwjgl"
+          rm -rf "$APP/jars"; mkdir -p "$APP/jars"
+          cp "$L/lwjgl/3.4.3/lwjgl-3.4.3.jar" "$L/lwjgl-sdl/3.4.3/lwjgl-sdl-3.4.3.jar" "$L/lwjgl-vulkan/3.4.3/lwjgl-vulkan-3.4.3.jar" "$APP/jars/"
+          /usr/bin/javac --release 25 -cp "$APP/jars/*" -d "$APP/classes" "$SRCROOT"/java/*.java
+          cp -R "$JDK_DIR/lib" "$APP/lib"
+          find "$APP" -name .DS_Store -delete
+  ProbeNative:
+    type: framework
+    platform: iOS
+    sources: [native/probenative]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.swiftcraft.jvmprobe.probenative
+        GENERATE_INFOPLIST_FILE: YES
+        HEADER_SEARCH_PATHS: $(JDK_DIR)/include
+        SKIP_INSTALL: YES
+  VkShim:
+    type: framework
+    platform: iOS
+    sources: [native/vkshim]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.swiftcraft.jvmprobe.vkshim
+        GENERATE_INFOPLIST_FILE: YES
+        HEADER_SEARCH_PATHS: $(TP)/src/deps/moltenvk-1.4.2/all/MoltenVK/MoltenVK/include
+        SKIP_INSTALL: YES

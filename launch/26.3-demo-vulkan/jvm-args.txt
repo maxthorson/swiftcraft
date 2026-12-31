@@ -1,0 +1,12 @@
+--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED
+--enable-native-access=ALL-UNNAMED
+-Djdk.util.jar.enableMultiRelease=false
+-Dorg.lwjgl.system.allocator=system
+-Djava.awt.headless=true
+-Dio.netty.transport.noNative=true
+-Djna.nosys=true
+-Djna.noclasspath=true
+-Dminecraft.launcher.brand=swiftcraft
+-Dminecraft.launcher.version=0.1
+-Dlog4j.configurationFile=${root}/assets/log_configs/client-1.21.2.xml
+-XX:StackShadowPages=32
