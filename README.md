@@ -14,8 +14,8 @@ checksums. The planned app has players import their own copy of the game after s
 ## Status (December 31, 2026)
 
 - The 26.3 client runs in demo mode on an iPhone 17 Pro Max, and playing in a world works.
-- It holds about 50 FPS in a loaded world on low settings, up from about 2 on the first run. In the latest comparison,
-  the average was 54 FPS over three runs, with the phone cooled by a fan. Loading new land is slower.
+- It holds a consistent 40 to 50 FPS in a loaded world on low settings, up from about 2 on the first run. In the latest test
+  runs the average was 54 FPS, with the phone cooled by a fan. Loading new land is slower.
 - The speed came from lighter settings, a profile-guided build of the Java interpreter, and cheaper particle and sound
   checks in the game tick. Those checks are patched in memory at launch. The game's files are not changed.
 - Touch controls work in the world and in menus. A few actions, like chat and dropping items, are still missing.
